@@ -53,6 +53,11 @@ def load_db(download=True):
             r.raise_for_status()
             data = r.json()
             if data.get("gamesets"):
+                # The online list sometimes drops editions; keep any we already know.
+                have = {g["sku"] for g in data["gamesets"]}
+                if DB_PATH.exists():
+                    saved = json.loads(DB_PATH.read_text())
+                    data["gamesets"] += [g for g in saved.get("gamesets", []) if g["sku"] not in have]
                 DB_PATH.parent.mkdir(parents=True, exist_ok=True)
                 DB_PATH.write_text(json.dumps(data, ensure_ascii=False))
                 return data

@@ -1,5 +1,5 @@
 {
-"updated": 1797818450,
+"updated": 1797818536,
 "decks": [
 {
 "sku": "aaas0001",
@@ -61,6 +61,13 @@
 "sku": "aaaa0052",
 "name": "Hitster Original - Radio Contact",
 "region": "Belgium",
+"count": 308,
+"matched": 0
+},
+{
+"sku": "aaaa0098",
+"name": "Hitster Original -  Q-Music Het Foute Uur",
+"region": "Benelux",
 "count": 308,
 "matched": 0
 },
@@ -240,6 +247,13 @@
 "matched": 0
 },
 {
+"sku": "aaaa0091",
+"name": "Hitster Original - Soundtracks (Exp.)",
+"region": "France",
+"count": 154,
+"matched": 0
+},
+{
 "sku": "aaaa0031",
 "name": "Hitster Original - Summer Party",
 "region": "France",
@@ -256,6 +270,13 @@
 {
 "sku": "aaaa0075",
 "name": "Hitster - Original Refresh",
+"region": "Germany",
+"count": 308,
+"matched": 0
+},
+{
+"sku": "aaaa0094",
+"name": "Hitster 100% Deutsch",
 "region": "Germany",
 "count": 308,
 "matched": 0
@@ -293,6 +314,13 @@
 "name": "Hitster Original  - Summer Party",
 "region": "Germany",
 "count": 308,
+"matched": 0
+},
+{
+"sku": "aaaa0084",
+"name": "Hitster Original - Amazon",
+"region": "Germany",
+"count": 360,
 "matched": 0
 },
 {
@@ -380,6 +408,13 @@
 "matched": 0
 },
 {
+"sku": "aaar0004",
+"name": "Hitster Original - Guilty Pleasures",
+"region": "Hong Kong",
+"count": 308,
+"matched": 0
+},
+{
 "sku": "aaae0003",
 "name": "Hitster Original",
 "region": "Hungary",
@@ -389,6 +424,13 @@
 {
 "sku": "aaae0013",
 "name": "Hitster Original - Christmas (Exp.)",
+"region": "Hungary",
+"count": 154,
+"matched": 0
+},
+{
+"sku": "aaae0018",
+"name": "Hitster Original - Hip Hop (Exp.)",
 "region": "Hungary",
 "count": 154,
 "matched": 0
@@ -436,6 +478,13 @@
 "matched": 0
 },
 {
+"sku": "aaaj0005",
+"name": "Hitster Original - Mediterranean",
+"region": "Israel",
+"count": 308,
+"matched": 0
+},
+{
 "sku": "aaaj0003",
 "name": "Hitster Original - Summer Party",
 "region": "Israel",
@@ -473,6 +522,13 @@
 {
 "sku": "aaac0003",
 "name": "Hitster Original - Soundtracks",
+"region": "Italy",
+"count": 308,
+"matched": 0
+},
+{
+"sku": "aaac0006",
+"name": "Hitster Tormentoni",
 "region": "Italy",
 "count": 308,
 "matched": 0
@@ -646,8 +702,22 @@
 "matched": 0
 },
 {
+"sku": "aaaa0089",
+"name": "Hitster Original - Top 40 NL",
+"region": "Netherlands",
+"count": 308,
+"matched": 0
+},
+{
 "sku": "aaai0001",
 "name": "Hitster Original",
+"region": "New Zealand",
+"count": 308,
+"matched": 0
+},
+{
+"sku": "aaai0003",
+"name": "Hitster Original - Kiwi Edition",
 "region": "New Zealand",
 "count": 308,
 "matched": 0
@@ -671,6 +741,13 @@
 "name": "Hitster Bingo",
 "region": "Nordics",
 "count": 225,
+"matched": 0
+},
+{
+"sku": "aaaa0093",
+"name": "Hitster Disney (EN)",
+"region": "Nordics",
+"count": 70,
 "matched": 0
 },
 {
@@ -739,6 +816,13 @@
 {
 "sku": "aaaa0048",
 "name": "Hitster Original - Rock",
+"region": "Nordics",
+"count": 308,
+"matched": 0
+},
+{
+"sku": "aaaa0097",
+"name": "Hitster Original - Smukfest",
 "region": "Nordics",
 "count": 308,
 "matched": 0
@@ -828,6 +912,13 @@
 "matched": 0
 },
 {
+"sku": "aaae0017",
+"name": "Hitster Original - Hip Hop (Exp.)",
+"region": "Poland",
+"count": 154,
+"matched": 0
+},
+{
 "sku": "aaae0010",
 "name": "Hitster Original - Rock",
 "region": "Poland",
@@ -877,6 +968,13 @@
 "matched": 0
 },
 {
+"sku": "aaaa0095",
+"name": "Hitster Original - Guilty Pleasures",
+"region": "Portugal",
+"count": 308,
+"matched": 0
+},
+{
 "sku": "aaae0007",
 "name": "Hitster Original (2nd Edition)",
 "region": "Romania",
@@ -891,6 +989,13 @@
 "matched": 0
 },
 {
+"sku": "aaaa0096",
+"name": "Hitster - Radio Flaixbac (Exp.)",
+"region": "Spain",
+"count": 154,
+"matched": 0
+},
+{
 "sku": "aaaa0066",
 "name": "Hitster Battle of the Generations",
 "region": "Spain",
@@ -902,6 +1007,13 @@
 "name": "Hitster Bingo",
 "region": "Spain",
 "count": 225,
+"matched": 0
+},
+{
+"sku": "aaaa0088",
+"name": "Hitster Disney",
+"region": "Spain",
+"count": 70,
 "matched": 0
 },
 {
@@ -940,10 +1052,31 @@
 "matched": 0
 },
 {
+"sku": "aaaa0092",
+"name": "Hitster Original - Soundtracks (Exp.)",
+"region": "Spain",
+"count": 154,
+"matched": 0
+},
+{
 "sku": "aaaa0008",
 "name": "Hitster Original - Temazos",
 "region": "Spain",
 "count": 334,
+"matched": 0
+},
+{
+"sku": "aaaa0100",
+"name": "Hitster Disney - Sweden",
+"region": "Sweden",
+"count": 150,
+"matched": 0
+},
+{
+"sku": "aaaa0033",
+"name": "Hitster Original (Kickstarter)",
+"region": "Sweden",
+"count": 1014,
 "matched": 0
 },
 {
@@ -965,6 +1098,20 @@
 "name": "Hitster Original",
 "region": "Taiwan",
 "count": 333,
+"matched": 0
+},
+{
+"sku": "aaar0003",
+"name": "Hitster Original - Guilty Pleasures",
+"region": "Taiwan",
+"count": 308,
+"matched": 0
+},
+{
+"sku": "aaaa0081",
+"name": "HITSTER TESTING",
+"region": "United Kingdom",
+"count": 108,
 "matched": 0
 },
 {
@@ -1024,11 +1171,39 @@
 "matched": 336
 },
 {
+"sku": "aaab0001",
+"name": "Hitster Original",
+"region": "United States of America",
+"count": 308,
+"matched": 0
+},
+{
+"sku": "aaab0003",
+"name": "Hitster Original (Amazon)",
+"region": "United States of America",
+"count": 333,
+"matched": 0
+},
+{
+"sku": "aaaa0099",
+"name": "Hitster Original -  Country Music",
+"region": "United States of America",
+"count": 308,
+"matched": 0
+},
+{
 "sku": "aaaa0055",
 "name": "Hitster Original - All American",
 "region": "United States of America",
 "count": 308,
 "matched": 308
+},
+{
+"sku": "aaaa0071",
+"name": "Hitster Original - Christmas (Exp.)",
+"region": "United States of America",
+"count": 154,
+"matched": 0
 },
 {
 "sku": "aaaa0038",
@@ -1038,11 +1213,25 @@
 "matched": 308
 },
 {
+"sku": "aaaa0072",
+"name": "Hitster Original - Hip Hop (Exp.)",
+"region": "United States of America",
+"count": 154,
+"matched": 0
+},
+{
 "sku": "aaaa0053",
 "name": "Hitster Original - Latino",
 "region": "United States of America",
 "count": 308,
 "matched": 308
+},
+{
+"sku": "aaaa0073",
+"name": "Hitster Original - Rock (Exp.)",
+"region": "United States of America",
+"count": 154,
+"matched": 0
 }
 ]
 }
