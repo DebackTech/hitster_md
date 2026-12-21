@@ -59,7 +59,7 @@ body[data-state=playing] .disc{animation:spin 1.8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .ring-bg{stroke:rgba(255,255,255,.18)}
 .ring{stroke:var(--accent);transition:stroke-dashoffset .25s linear;transform:rotate(-90deg);transform-origin:50% 50%}
-.count{font-family:"Archivo Black",sans-serif;font-size:58px;fill:#14141a}
+.count{font-family:"Archivo Black",sans-serif;font-size:38px;fill:#14141a}
 .label-q{font-family:"Archivo Black",sans-serif;font-size:64px;fill:#14141a}
 .cam{z-index:3;border-radius:28px;overflow:hidden;background:#000}
 .cam video{width:100%;height:100%;object-fit:cover}
@@ -87,7 +87,7 @@ body[data-state=playing] .disc{animation:spin 1.8s linear infinite}
         <circle cx="100" cy="100" r="3" fill="#14141a"/>
       </g>
       <text class="label-q" id="labelQ" x="100" y="123" text-anchor="middle">?</text>
-      <text class="count" id="count" x="100" y="121" text-anchor="middle" hidden></text>
+      <text class="count" id="count" x="100" y="113" text-anchor="middle" style="display:none"></text>
     </svg>
   </div>
   <div class="cam" id="cam" hidden><video id="video" playsinline muted autoplay></video></div>
@@ -110,7 +110,8 @@ body[data-state=playing] .disc{animation:spin 1.8s linear infinite}
 .song span{color:var(--soft)}
 .song a{color:var(--accent);font-weight:600}
 .links{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:6px}
-.fix{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px}
+.fix{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+#fixLabel{margin-top:10px}
 .fix input{min-height:48px;border-radius:14px;border:0;padding:0 14px;background:#fff;color:#14141a;font-size:16px;-webkit-user-select:text;user-select:text}
 .fix button{min-height:48px}
 .small{font-size:14px;color:var(--soft)}
@@ -176,7 +177,8 @@ body[data-state=playing] .disc{animation:spin 1.8s linear infinite}
     <div class="song" id="song" hidden>
       <b id="songTitle"></b><span id="songArtist"></span>
       <div class="links"><a id="ytLink" href="#" target="_blank" rel="noopener">Open on YouTube</a><a id="amLink" href="#" target="_blank" rel="noopener">Find in Apple Music</a></div>
-      <form class="fix" id="fixForm"><input id="fixInput" inputmode="url" placeholder="Wrong song? Paste a YouTube link" autocomplete="off"><button class="ghost" type="submit">Save</button></form>
+      <label class="small" for="fixInput" id="fixLabel">Wrong song? Paste the right YouTube link:</label>
+      <form class="fix" id="fixForm"><input id="fixInput" inputmode="url" placeholder="youtube.com/watch?v=…" autocomplete="off"><button class="ghost" type="submit">Save</button></form>
       <span class="small" id="fixNote"></span>
     </div>
   </div>
@@ -257,7 +259,7 @@ function setState(s) {
   $("record").hidden = s === "unlock" || stage.classList.contains("yt-peek");
   stage.classList.toggle("yt-front", s === "unlock" || stage.classList.contains("yt-peek"));
   $("labelQ").style.display = s === "playing" ? "none" : "";
-  $("count").hidden = s !== "playing";
+  $("count").style.display = s === "playing" ? "" : "none";
   if (s !== "playing") setRing(s === "done" ? 0 : 1);
   if (s !== "scan") stopCamera();
   updateDiag();
@@ -299,7 +301,7 @@ function onYtState(st) {
     if (!S.unlocked) {             // the warm-up play went through: sound is allowed now
       S.unlocked = true;
       if (!S.card) { S.player.pauseVideo(); S.player.seekTo(0, true); }
-      if (S.state === "unlock") afterUnlock();
+      if (S.state === "unlock" || S.starting) afterUnlock();
     }
     if (S.state === "playing" || S.state === "blocked") {
       clearTimeout(S.watchdog);
@@ -336,16 +338,22 @@ function startGame() {
   if (S.playerReady && !S.unlocked) { try { S.player.playVideo(); } catch {} }
   keepAwake();
   if (S.unlocked) return afterUnlock();
-  setTimeout(() => {
-    if (S.unlocked) return;
-    if (!S.playerReady) return afterUnlock();      // YouTube still loading: carry on, the flip step has fallbacks
-    setState("unlock");                              // ask for one tap on the player itself
-  }, 1800);
+  S.starting = true;
   $("startBtn").disabled = true;
   $("startBtn").textContent = "Starting…";
+  setTimeout(() => {
+    if (!S.starting) return;                         // already moved on
+    if (!S.playerReady) return afterUnlock();        // YouTube still loading: carry on, the flip step has fallbacks
+    S.starting = false;
+    setState("unlock");                              // ask for one tap on the player itself
+  }, 1800);
 }
 
-function afterUnlock() { $("startBtn").disabled = false; $("startBtn").textContent = "Start game"; startScan(); }
+function afterUnlock() {
+  S.starting = false;
+  $("startBtn").disabled = false; $("startBtn").textContent = "Start game";
+  startScan();
+}
 
 async function keepAwake() {
   try { if ("wakeLock" in navigator && !S.wake) { S.wake = await navigator.wakeLock.request("screen"); S.wake.addEventListener("release", () => S.wake = null); } } catch {}
@@ -423,7 +431,8 @@ async function deckSongs(sku) {
   return S.deckCache[sku] = await r.json();
 }
 
-const deckName = sku => { const d = S.decks.find(x => x.sku === sku); return d ? `${d.name} (${d.region})` : sku; };
+const SHORT = { "United States of America": "US", "United Kingdom": "UK" };
+const deckName = sku => { const d = S.decks.find(x => x.sku === sku); return d ? `${d.name.replace(/^Hitster\s+/i, "")} (${SHORT[d.region] || d.region})` : sku; };
 
 async function onCode(text) {
   S.lastCode = text;
@@ -453,7 +462,7 @@ function prepare(card) {
   $("song").hidden = true;
   $("revealBtn").hidden = false;
   if (S.playerReady) S.player.cueVideoById({ videoId: card.v, startSeconds: cfg.start });
-  const canFlip = S.motion === "granted";
+  const canFlip = S.motion !== "denied";
   $("readyTitle").textContent = canFlip ? "Flip the phone face-down" : "Ready to play";
   $("readyHint").textContent = canFlip ? "The song plays as soon as the screen faces the table." : "Motion sensor is off, so tap Play now and hide the screen.";
   $("flipIcon").style.display = canFlip ? "" : "none";
@@ -499,7 +508,7 @@ function reveal() {
   $("ytLink").href = "https://www.youtube.com/watch?v=" + encodeURIComponent(c.v);
   $("amLink").href = "https://music.apple.com/us/search?term=" + encodeURIComponent(`${c.a.split(",")[0]} ${c.t}`.trim());
   $("amLink").hidden = !c.t;
-  $("fixForm").hidden = !c.sku;
+  $("fixForm").hidden = $("fixLabel").hidden = !c.sku;
   $("fixInput").value = "";
   $("fixNote").textContent = "";
   $("song").hidden = false;
