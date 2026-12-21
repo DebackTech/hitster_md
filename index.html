@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flipside</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="description" content="Scan a Hitster card, flip your phone face-down and hear the first 30 seconds of the song.">
+<meta name="theme-color" content="#1f3bff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Flipside">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#1f3bff;--deep:#1129c9;--ink:#fff;--soft:#c9d2ff;--accent:#ffe14a;--disc:#101014;--warn:#ff6b5b;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+h1,h2{font-family:"Archivo Black",Inter,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:999px;min-height:52px;padding:0 24px;font-weight:700;font-size:17px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.primary{background:var(--accent);color:#14141a}
+.ghost{background:rgba(255,255,255,.14);color:var(--ink)}
+.quiet{background:none;color:var(--soft);min-height:44px;padding:0 12px;font-weight:600}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-state="start">
+
+<style>
+.app{height:100%;display:grid;grid-template-rows:auto auto 1fr;padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(16px,env(safe-area-inset-left));max-width:560px;margin:0 auto}
+.top{display:flex;align-items:center;justify-content:space-between;height:56px}
+.brand{font-family:"Archivo Black",sans-serif;font-size:22px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.brand i{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle,var(--accent) 0 28%,var(--disc) 30%);display:inline-block}
+.icon{width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;background:rgba(255,255,255,.12)}
+</style>
+<div class="app">
+<header class="top">
+  <div class="brand"><i></i>Flipside</div>
+  <button class="icon" id="openSettings" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+</header>
+
+<style>
+.stage{position:relative;width:min(100%,44vh,440px);aspect-ratio:1;margin:8px auto 0;border-radius:50%}
+.stage>*{position:absolute;inset:0}
+#ytbox{border-radius:24px;overflow:hidden;z-index:0;background:#000}
+#ytbox iframe{width:100%;height:100%;border:0}
+.record{z-index:2;background:var(--bg)}
+.record svg{width:100%;height:100%;overflow:visible}
+.disc{transform-origin:50% 50%}
+body[data-state=playing] .disc{animation:spin 1.8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ring-bg{stroke:rgba(255,255,255,.18)}
+.ring{stroke:var(--accent);transition:stroke-dashoffset .25s linear;transform:rotate(-90deg);transform-origin:50% 50%}
+.count{font-family:"Archivo Black",sans-serif;font-size:58px;fill:#14141a}
+.label-q{font-family:"Archivo Black",sans-serif;font-size:64px;fill:#14141a}
+.cam{z-index:3;border-radius:28px;overflow:hidden;background:#000}
+.cam video{width:100%;height:100%;object-fit:cover}
+.cam::after{content:"";position:absolute;inset:14%;border-radius:18px;box-shadow:0 0 0 999px rgba(0,0,0,.35);border:3px solid var(--accent)}
+.stage.yt-front #ytbox{z-index:5}
+.stage.yt-peek #ytbox::after{content:"";position:absolute;left:50%;top:50%;width:110px;height:80px;margin:-40px 0 0 -55px;border-radius:16px;box-shadow:0 0 0 999px var(--deep);pointer-events:none}
+.stage.yt-front,.stage.cam-on{border-radius:24px}
+.flash{z-index:4;border-radius:50%;background:var(--accent);opacity:0;pointer-events:none}
+.flash.go{animation:flash .5s ease-out}
+@keyframes flash{from{opacity:.8}to{opacity:0}}
+</style>
+<div class="stage" id="stage">
+  <div id="ytbox"><div id="yt"></div></div>
+  <div class="record" id="record">
+    <svg viewBox="0 0 200 200" aria-hidden="true">
+      <circle class="ring-bg" cx="100" cy="100" r="96" fill="none" stroke-width="6"/>
+      <circle class="ring" id="ring" cx="100" cy="100" r="96" fill="none" stroke-width="6" stroke-linecap="round" stroke-dasharray="603.2" stroke-dashoffset="603.2"/>
+      <g class="disc">
+        <circle cx="100" cy="100" r="88" fill="var(--disc)"/>
+        <g fill="none" stroke="#2a2a33" stroke-width="1">
+          <circle cx="100" cy="100" r="80"/><circle cx="100" cy="100" r="73"/><circle cx="100" cy="100" r="66"/><circle cx="100" cy="100" r="59"/><circle cx="100" cy="100" r="52"/><circle cx="100" cy="100" r="45"/>
+        </g>
+        <path d="M100 14 A86 86 0 0 1 172 54" stroke="rgba(255,255,255,.16)" stroke-width="7" fill="none" stroke-linecap="round"/>
+        <circle cx="100" cy="100" r="36" fill="var(--accent)"/>
+        <circle cx="100" cy="100" r="3" fill="#14141a"/>
+      </g>
+      <text class="label-q" id="labelQ" x="100" y="123" text-anchor="middle">?</text>
+      <text class="count" id="count" x="100" y="121" text-anchor="middle" hidden></text>
+    </svg>
+  </div>
+  <div class="cam" id="cam" hidden><video id="video" playsinline muted autoplay></video></div>
+  <div class="flash" id="flash"></div>
+</div>
+
+<style>
+.panel{display:flex;flex-direction:column;justify-content:space-between;gap:16px;padding:20px 0 16px;text-align:center}
+.panel h1{font-size:clamp(32px,9vw,48px)}
+.panel h2{font-size:clamp(28px,7.5vw,38px)}
+.msg{display:grid;gap:10px;justify-items:center}
+.msg p{margin:0;color:var(--soft);max-width:34ch}
+.actions{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.tag{display:inline-block;background:rgba(0,0,0,.22);border-radius:999px;padding:4px 12px;font-size:14px;font-weight:600;color:var(--soft)}
+.flipicon{width:64px;height:64px;animation:flip 2.4s ease-in-out infinite}
+@keyframes flip{0%,30%{transform:rotateX(0)}55%,85%{transform:rotateX(180deg)}100%{transform:rotateX(360deg)}}
+.song{background:rgba(0,0,0,.22);border-radius:20px;padding:16px;display:grid;gap:4px;text-align:left}
+.song b{font-size:20px;line-height:1.25}
+.song span{color:var(--soft)}
+.song a{color:var(--accent);font-weight:600}
+.links{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:6px}
+.fix{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px}
+.fix input{min-height:48px;border-radius:14px;border:0;padding:0 14px;background:#fff;color:#14141a;font-size:16px;-webkit-user-select:text;user-select:text}
+.fix button{min-height:48px}
+.small{font-size:14px;color:var(--soft)}
+</style>
+
+<section class="panel" data-for="start">
+  <div class="msg">
+    <h1>Scan. Flip. Guess&nbsp;the&nbsp;year.</h1>
+    <p>Scan a card's QR code, then turn the phone face-down. The first 30 seconds of the song play and nobody sees the title.</p>
+  </div>
+  <div class="actions">
+    <button class="primary" id="startBtn">Start game</button>
+    <p class="small">Flipside asks to use your camera to read cards and your motion sensor to notice the flip.</p>
+  </div>
+</section>
+
+<section class="panel" data-for="unlock" hidden>
+  <div class="msg">
+    <h2>Turn on sound</h2>
+    <p>iPhone needs one tap to allow sound. Tap ▶ on the video above. It pauses straight away and you only do this once per game.</p>
+  </div>
+  <div class="actions"><button class="quiet" id="skipUnlock">Skip for now</button></div>
+</section>
+
+<section class="panel" data-for="scan" hidden>
+  <div class="msg">
+    <h2>Point at a QR code</h2>
+    <p id="scanHint">Hold the card about a hand's width from the camera.</p>
+  </div>
+  <div class="actions"><button class="ghost" id="cancelScan">Cancel</button></div>
+</section>
+
+<section class="panel" data-for="loading" hidden>
+  <div class="msg"><h2>Finding the song…</h2><p id="loadingCard"></p></div>
+  <div></div>
+</section>
+
+<section class="panel" data-for="ready" hidden>
+  <div class="msg">
+    <span class="tag" id="readyCard">Card</span>
+    <h2 id="readyTitle">Flip the phone face-down</h2>
+    <svg class="flipicon" id="flipIcon" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><rect x="20" y="6" width="24" height="44" rx="5"/><path d="M29 44h6"/><path d="M10 58h44" stroke-linecap="round" opacity=".5"/></svg>
+    <p id="readyHint">The song plays as soon as the screen faces the table.</p>
+  </div>
+  <div class="actions">
+    <div class="row"><button class="ghost" id="playNow">Play now</button><button class="ghost" id="rescan">Different card</button></div>
+  </div>
+</section>
+
+<section class="panel" data-for="blocked" hidden>
+  <div class="msg"><h2>Tap to play</h2><p>Your iPhone stopped the song from starting by itself. Tap below and it plays.</p></div>
+  <div class="actions"><button class="primary" id="tapPlay">Play</button></div>
+</section>
+
+<section class="panel" data-for="playing" hidden>
+  <div class="msg"><h2>Listen…</h2><p id="playingHint">Place your card on the timeline while it plays.</p></div>
+  <div class="actions"><button class="ghost" id="stopBtn">Stop</button></div>
+</section>
+
+<section class="panel" data-for="done" hidden>
+  <div class="msg">
+    <h2>Time's up</h2>
+    <div class="song" id="song" hidden>
+      <b id="songTitle"></b><span id="songArtist"></span>
+      <div class="links"><a id="ytLink" href="#" target="_blank" rel="noopener">Open on YouTube</a><a id="amLink" href="#" target="_blank" rel="noopener">Find in Apple Music</a></div>
+      <form class="fix" id="fixForm"><input id="fixInput" inputmode="url" placeholder="Wrong song? Paste a YouTube link" autocomplete="off"><button class="ghost" type="submit">Save</button></form>
+      <span class="small" id="fixNote"></span>
+    </div>
+  </div>
+  <div class="actions">
+    <button class="primary" id="nextBtn">Next card</button>
+    <div class="row"><button class="ghost" id="againBtn">Play again</button><button class="ghost" id="revealBtn">Show song</button></div>
+  </div>
+</section>
+
+<section class="panel" data-for="error" hidden>
+  <div class="msg"><h2 id="errTitle">Something went wrong</h2><p id="errText"></p></div>
+  <div class="actions"><button class="primary" id="errRetry">Scan another card</button><button class="quiet" id="errDeck" hidden>Choose my deck</button></div>
+</section>
+</div>
+
+<style>
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(5,10,60,.55);display:flex;align-items:flex-end;justify-content:center}
+.sheet>div{width:100%;max-width:560px;max-height:88vh;overflow:auto;background:var(--deep);border-radius:24px 24px 0 0;padding:20px max(20px,env(safe-area-inset-left)) calc(20px + env(safe-area-inset-bottom));display:grid;gap:20px;-webkit-user-select:text;user-select:text}
+.sheet h2{font-size:26px}
+.field{display:grid;gap:8px}
+.field>span{font-weight:700}
+.field small{color:var(--soft);font-size:14px}
+.seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.seg button{min-height:44px;padding:0;border-radius:12px;background:rgba(255,255,255,.12);font-size:16px}
+.seg button[aria-pressed=true]{background:var(--accent);color:#14141a}
+.sheet select{min-height:48px;border-radius:12px;border:0;padding:0 12px;background:#fff;color:#14141a;font-size:16px}
+.diag{font-size:13px;color:var(--soft);overflow-wrap:anywhere;margin:0}
+.sheet .row button{min-height:44px;font-size:15px}
+</style>
+<div class="sheet" id="settings" hidden role="dialog" aria-modal="true" aria-labelledby="setTitle">
+  <div>
+    <div class="top"><h2 id="setTitle">Settings</h2><button class="icon" id="closeSettings" aria-label="Close">✕</button></div>
+    <div class="field"><span>Clip length</span><div class="seg" id="clipSeg"></div></div>
+    <div class="field"><span>Start the song at</span><div class="seg" id="startSeg"></div><small>0 s plays from the very beginning.</small></div>
+    <div class="field">
+      <span>My deck</span>
+      <select id="deckSel"></select>
+      <small>Used when a card's QR code doesn't say which edition it's from. Cards that do say are matched automatically.</small>
+    </div>
+    <div class="field">
+      <span>Songs I fixed on this phone</span>
+      <small id="fixCount">None yet.</small>
+      <div class="row"><button class="ghost" id="copyFixes">Copy list</button><button class="ghost" id="clearFixes">Clear</button></div>
+    </div>
+    <div class="field"><span>Troubleshooting</span><p class="diag" id="diag"></p></div>
+  </div>
+</div>
+
+<script src="vendor/jsQR.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const WARMUP_VIDEO = "M7lc1UVf-VE";   // YouTube's own API demo video, used once to unlock sound
+const DEFAULT_DECK = "aaab0001";      // Hitster Original (USA)
+const CLIPS = [15, 20, 30, 45, 60], STARTS = [0, 10, 20, 30, 45];
+
+// ---------- saved settings (this phone only)
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("flipside:" + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("flipside:" + k, JSON.stringify(v)); } catch {} }
+};
+const cfg = Object.assign({ clip: 30, start: 0, deck: DEFAULT_DECK }, store.get("settings", {}));
+const fixes = store.get("fixes", {});            // "sku:card" -> YouTube id
+const saveCfg = () => store.set("settings", cfg);
+
+// ---------- app state
+const S = { state: "start", player: null, playerReady: false, unlocked: false, motion: "unknown",
+  card: null, lastCode: "", decks: [], deckCache: {}, timer: 0, watchdog: 0, stream: null,
+  scanning: false, wake: null, ytState: -1 };
+
+function setState(s) {
+  S.state = s;
+  document.body.dataset.state = s;
+  document.querySelectorAll(".panel").forEach(p => p.hidden = !p.dataset.for.split(" ").includes(s));
+  const stage = $("stage");
+  stage.classList.toggle("cam-on", s === "scan");
+  $("cam").hidden = s !== "scan";
+  $("record").hidden = s === "unlock" || stage.classList.contains("yt-peek");
+  stage.classList.toggle("yt-front", s === "unlock" || stage.classList.contains("yt-peek"));
+  $("labelQ").style.display = s === "playing" ? "none" : "";
+  $("count").hidden = s !== "playing";
+  if (s !== "playing") setRing(s === "done" ? 0 : 1);
+  if (s !== "scan") stopCamera();
+  updateDiag();
+}
+
+function setRing(fraction) {
+  $("ring").style.strokeDashoffset = (603.2 * (1 - Math.max(0, Math.min(1, fraction)))).toFixed(1);
+}
+
+function flash() { const f = $("flash"); f.classList.remove("go"); void f.offsetWidth; f.classList.add("go"); }
+
+function showError(title, text, offerDeck) {
+  $("errTitle").textContent = title;
+  $("errText").textContent = text;
+  $("errDeck").hidden = !offerDeck;
+  setState("error");
+}
+
+// ---------- YouTube player
+window.onYouTubeIframeAPIReady = () => {
+  S.player = new YT.Player("yt", {
+    width: "100%", height: "100%", videoId: WARMUP_VIDEO,
+    playerVars: { playsinline: 1, controls: 1, rel: 0, fs: 0, disablekb: 1, iv_load_policy: 3, modestbranding: 1, origin: location.origin },
+    events: {
+      onReady: () => { S.playerReady = true; updateDiag(); },
+      onStateChange: e => onYtState(e.data),
+      onError: e => onYtError(e.data)
+    }
+  });
+};
+const yt = document.createElement("script");
+yt.src = "https://www.youtube.com/iframe_api";
+yt.onerror = () => showError("Can't reach YouTube", "Check your internet connection, then reload Flipside.");
+document.head.appendChild(yt);
+
+function onYtState(st) {
+  S.ytState = st;
+  if (st === YT.PlayerState.PLAYING) {
+    if (!S.unlocked) {             // the warm-up play went through: sound is allowed now
+      S.unlocked = true;
+      if (!S.card) { S.player.pauseVideo(); S.player.seekTo(0, true); }
+      if (S.state === "unlock") afterUnlock();
+    }
+    if (S.state === "playing" || S.state === "blocked") {
+      clearTimeout(S.watchdog);
+      $("stage").classList.remove("yt-peek");
+      if (S.state === "blocked") setState("playing");
+      startTimer();
+    }
+  }
+  if (st === YT.PlayerState.ENDED && S.state === "playing") finishRound();
+  updateDiag();
+}
+
+function onYtError(code) {
+  if (!S.card) return;  // warm-up video problems don't matter
+  const why = code === 101 || code === 150 ? "The video's owner doesn't allow it to play inside other apps."
+    : code === 100 ? "That video has been removed from YouTube." : "YouTube couldn't play it (error " + code + ").";
+  clearTimeout(S.watchdog); clearInterval(S.timer);
+  $("stage").classList.remove("yt-peek");
+  showError("This song won't play", why + " Paste a different YouTube link under Show song to fix this card.", false);
+  $("errRetry").textContent = "Scan another card";
+  S.errorCard = S.card;
+}
+
+// ---------- unlock sound + permissions (must run inside a tap)
+function startGame() {
+  // 1. Motion permission: iPhone requires the request to come straight from a tap.
+  if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+    DeviceOrientationEvent.requestPermission().then(r => { S.motion = r === "granted" ? "granted" : "denied"; updateDiag(); })
+      .catch(() => { S.motion = "denied"; updateDiag(); });
+  } else {
+    S.motion = "granted";
+  }
+  // 2. Start the warm-up video from the same tap so later songs may play by themselves.
+  if (S.playerReady && !S.unlocked) { try { S.player.playVideo(); } catch {} }
+  keepAwake();
+  if (S.unlocked) return afterUnlock();
+  setTimeout(() => {
+    if (S.unlocked) return;
+    if (!S.playerReady) return afterUnlock();      // YouTube still loading: carry on, the flip step has fallbacks
+    setState("unlock");                              // ask for one tap on the player itself
+  }, 1800);
+  $("startBtn").disabled = true;
+  $("startBtn").textContent = "Starting…";
+}
+
+function afterUnlock() { $("startBtn").disabled = false; $("startBtn").textContent = "Start game"; startScan(); }
+
+async function keepAwake() {
+  try { if ("wakeLock" in navigator && !S.wake) { S.wake = await navigator.wakeLock.request("screen"); S.wake.addEventListener("release", () => S.wake = null); } } catch {}
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && S.state !== "start") keepAwake(); });
+
+// ---------- camera + QR
+async function startScan() {
+  setState("scan");
+  $("scanHint").textContent = "Hold the card about a hand's width from the camera.";
+  try {
+    S.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } } });
+  } catch (e) {
+    return showError("Camera is off", "Allow camera access for Flipside: on iPhone go to Settings › Apps › Safari › Camera and choose Allow, then try again.");
+  }
+  if (S.state !== "scan") return stopCamera();
+  const v = $("video");
+  v.srcObject = S.stream;
+  try { await v.play(); } catch {}
+  S.scanning = true;
+  scanLoop();
+}
+
+function stopCamera() {
+  S.scanning = false;
+  if (S.stream) { S.stream.getTracks().forEach(t => t.stop()); S.stream = null; }
+  $("video").srcObject = null;
+}
+
+const canvas = document.createElement("canvas");
+const ctx = canvas.getContext("2d", { willReadFrequently: true });
+let flipInvert = false;
+function scanLoop() {
+  if (!S.scanning) return;
+  const v = $("video");
+  if (v.readyState >= 2 && v.videoWidth) {
+    const side = Math.min(v.videoWidth, v.videoHeight), size = Math.min(560, side);
+    canvas.width = canvas.height = size;
+    ctx.drawImage(v, (v.videoWidth - side) / 2, (v.videoHeight - side) / 2, side, side, 0, 0, size, size);
+    const img = ctx.getImageData(0, 0, size, size);
+    flipInvert = !flipInvert;
+    const code = jsQR(img.data, size, size, { inversionAttempts: flipInvert ? "attemptBoth" : "dontInvert" });
+    if (code && code.data) { stopCamera(); flash(); return onCode(code.data); }
+  }
+  setTimeout(scanLoop, 90);
+}
+
+// ---------- what a card's QR code means
+function parseCode(text) {
+  text = text.trim();
+  const ytm = text.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/|music\.youtube\.com\/watch\?v=)([\w-]{11})/);
+  if (ytm) return { youtube: ytm[1] };
+  const m = text.match(/hitster[a-z]*\.com\/([^?#\s]+)/i);
+  if (!m) return null;
+  const parts = m[1].split("/").filter(Boolean);
+  const last = parts[parts.length - 1] || "";
+  if (!/^\d+$/.test(last)) return null;
+  let sku = null;
+  for (const p of parts.slice(0, -1)) { const k = p.toLowerCase().match(/([a-z]{4}\d{4})/); if (k) sku = k[1]; }
+  return { sku, card: parseInt(last, 10), region: parts.length > 1 ? parts[0].toLowerCase() : "" };
+}
+
+async function loadDecks() {
+  try {
+    const r = await fetch("cards/index.json", { cache: "no-cache" });
+    S.decks = (await r.json()).decks || [];
+  } catch { S.decks = []; }
+  fillDeckSelect();
+}
+
+async function deckSongs(sku) {
+  if (S.deckCache[sku]) return S.deckCache[sku];
+  const r = await fetch(`cards/${sku}.json`, { cache: "no-cache" });
+  if (!r.ok) return null;
+  return S.deckCache[sku] = await r.json();
+}
+
+const deckName = sku => { const d = S.decks.find(x => x.sku === sku); return d ? `${d.name} (${d.region})` : sku; };
+
+async function onCode(text) {
+  S.lastCode = text;
+  const p = parseCode(text);
+  if (!p) return showError("Not a Hitster card", "That QR code doesn't look like one from a Hitster card. It said: " + text.slice(0, 120));
+  if (p.youtube) return prepare({ sku: "", card: 0, v: p.youtube, t: "", a: "" });
+  const sku = p.sku || cfg.deck;
+  setState("loading");
+  $("loadingCard").textContent = `Card ${p.card} · ${deckName(sku)}`;
+  let deck = null;
+  try { deck = await deckSongs(sku); } catch {}
+  const fix = fixes[`${sku}:${p.card}`];
+  const entry = deck && deck.cards[String(p.card)];
+  if (!entry && !fix) {
+    const known = S.decks.find(d => d.sku === sku);
+    if (!known) return showError("Unknown edition", `This card is from edition "${sku}", which isn't in the Hitster card list.`, !p.sku);
+    if (!known.matched) return showError("Songs not ready yet", `${deckName(sku)} hasn't been matched to YouTube yet. Ask Claude to add it.`, !p.sku);
+    return showError("Card not found", `Card ${p.card} isn't in ${deckName(sku)}.` + (p.sku ? "" : " If your deck is a different edition, choose it in settings."), !p.sku);
+  }
+  prepare({ sku, card: p.card, v: fix || entry.v, t: entry ? entry.t : "", a: entry ? entry.a : "", fixed: !!fix });
+}
+
+// ---------- a round
+function prepare(card) {
+  S.card = card;
+  $("readyCard").textContent = card.sku ? `Card ${card.card} · ${deckName(card.sku)}` : "YouTube card";
+  $("song").hidden = true;
+  $("revealBtn").hidden = false;
+  if (S.playerReady) S.player.cueVideoById({ videoId: card.v, startSeconds: cfg.start });
+  const canFlip = S.motion === "granted";
+  $("readyTitle").textContent = canFlip ? "Flip the phone face-down" : "Ready to play";
+  $("readyHint").textContent = canFlip ? "The song plays as soon as the screen faces the table." : "Motion sensor is off, so tap Play now and hide the screen.";
+  $("flipIcon").style.display = canFlip ? "" : "none";
+  setState("ready");
+}
+
+function play() {
+  if (!S.card || !S.playerReady) return;
+  clearInterval(S.timer);
+  S.roundStart = cfg.start;
+  setRing(1);
+  $("count").textContent = cfg.clip;
+  setState("playing");
+  try { S.player.seekTo(cfg.start, true); S.player.playVideo(); } catch {}
+  clearTimeout(S.watchdog);
+  S.watchdog = setTimeout(() => {         // still not playing: iPhone blocked it
+    if (S.state === "playing" && S.ytState !== YT.PlayerState.PLAYING) setState("blocked");
+  }, 4500);
+}
+
+function startTimer() {
+  clearInterval(S.timer);
+  S.timer = setInterval(() => {
+    if (S.state !== "playing") return clearInterval(S.timer);
+    let t = 0; try { t = S.player.getCurrentTime(); } catch {}
+    const left = cfg.clip - Math.max(0, t - S.roundStart);
+    $("count").textContent = Math.max(0, Math.ceil(left));
+    setRing(left / cfg.clip);
+    if (left <= 0) finishRound();
+  }, 200);
+}
+
+function finishRound() {
+  clearInterval(S.timer); clearTimeout(S.watchdog);
+  try { S.player.pauseVideo(); } catch {}
+  setState("done");
+}
+
+function reveal() {
+  const c = S.card;
+  $("songTitle").textContent = c.t || "Song from a YouTube link";
+  $("songArtist").textContent = c.a + (c.fixed ? " · your fixed video" : "");
+  $("ytLink").href = "https://www.youtube.com/watch?v=" + encodeURIComponent(c.v);
+  $("amLink").href = "https://music.apple.com/us/search?term=" + encodeURIComponent(`${c.a.split(",")[0]} ${c.t}`.trim());
+  $("amLink").hidden = !c.t;
+  $("fixForm").hidden = !c.sku;
+  $("fixInput").value = "";
+  $("fixNote").textContent = "";
+  $("song").hidden = false;
+  $("revealBtn").hidden = true;
+}
+
+// ---------- flip detection
+let downSince = 0, fired = false;
+window.addEventListener("deviceorientation", e => {
+  if (e.beta == null) return;
+  if (S.motion !== "granted") { S.motion = "granted"; }
+  const faceDown = Math.abs(e.beta) > 140;
+  const now = performance.now();
+  if (faceDown) {
+    if (!downSince) downSince = now;
+    if (!fired && now - downSince > 350) { fired = true; if (S.state === "ready") play(); }
+  } else if (Math.abs(e.beta) < 120) {
+    downSince = 0; fired = false;
+  }
+});
+
+// ---------- settings sheet
+function segment(el, values, key, unit) {
+  el.innerHTML = values.map(v => `<button type="button" data-v="${v}" aria-pressed="${cfg[key] === v}">${v} ${unit}</button>`).join("");
+  el.onclick = e => {
+    const b = e.target.closest("button"); if (!b) return;
+    cfg[key] = +b.dataset.v; saveCfg();
+    el.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  };
+}
+segment($("clipSeg"), CLIPS, "clip", "s");
+segment($("startSeg"), STARTS, "start", "s");
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function fillDeckSelect() {
+  const sel = $("deckSel");
+  const list = S.decks.filter(d => d.matched > 0 || /United (States|Kingdom)/.test(d.region));
+  if (!list.find(d => d.sku === cfg.deck)) list.unshift({ sku: cfg.deck, name: cfg.deck, region: "", matched: 0 });
+  const groups = {};
+  list.forEach(d => (groups[d.region || "Other"] ||= []).push(d));
+  sel.innerHTML = Object.entries(groups).map(([region, ds]) =>
+    `<optgroup label="${esc(region)}">` + ds.map(d =>
+      `<option value="${esc(d.sku)}"${d.sku === cfg.deck ? " selected" : ""}>${esc(d.name)}${d.matched ? "" : " (not ready yet)"}</option>`).join("") + "</optgroup>").join("");
+}
+$("deckSel").onchange = e => { cfg.deck = e.target.value; saveCfg(); };
+
+function updateFixCount() {
+  const n = Object.keys(fixes).length;
+  $("fixCount").textContent = n ? `${n} card${n > 1 ? "s" : ""} use a video you chose.` : "None yet.";
+}
+function updateDiag() {
+  if ($("settings").hidden) return;
+  $("diag").textContent = `Sound unlocked: ${S.unlocked ? "yes" : "no"} · Motion: ${S.motion} · YouTube: ${S.playerReady ? "ready" : "loading"} · Decks: ${S.decks.filter(d => d.matched).length} ready` + (S.lastCode ? ` · Last code: ${S.lastCode}` : "");
+}
+
+$("openSettings").onclick = () => { updateFixCount(); fillDeckSelect(); $("settings").hidden = false; updateDiag(); };
+$("closeSettings").onclick = () => $("settings").hidden = true;
+$("settings").onclick = e => { if (e.target === $("settings")) $("settings").hidden = true; };
+$("copyFixes").onclick = async () => {
+  const text = JSON.stringify(Object.entries(fixes).reduce((o, [k, v]) => { const [s, c] = k.split(":"); (o[s] ||= {})[c] = v; return o; }, {}), null, 1);
+  try { await navigator.clipboard.writeText(text); $("copyFixes").textContent = "Copied"; } catch { $("copyFixes").textContent = "Couldn't copy"; }
+  setTimeout(() => $("copyFixes").textContent = "Copy list", 1500);
+};
+$("clearFixes").onclick = () => { for (const k in fixes) delete fixes[k]; store.set("fixes", fixes); updateFixCount(); };
+
+$("fixForm").onsubmit = e => {
+  e.preventDefault();
+  const m = $("fixInput").value.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/) || $("fixInput").value.trim().match(/^([\w-]{11})$/);
+  if (!m) { $("fixNote").textContent = "That doesn't look like a YouTube link."; return; }
+  const c = S.card;
+  fixes[`${c.sku}:${c.card}`] = m[1]; store.set("fixes", fixes);
+  c.v = m[1]; c.fixed = true;
+  if (S.playerReady) S.player.cueVideoById({ videoId: c.v, startSeconds: cfg.start });
+  $("fixNote").textContent = "Saved on this phone. Tap Play again to hear it.";
+  $("ytLink").href = "https://www.youtube.com/watch?v=" + c.v;
+};
+
+// ---------- buttons
+$("startBtn").onclick = startGame;
+$("skipUnlock").onclick = () => afterUnlock();
+$("cancelScan").onclick = () => setState(S.card ? "done" : "start");
+$("rescan").onclick = startScan;
+$("playNow").onclick = () => play();
+$("tapPlay").onclick = () => {
+  try { S.player.playVideo(); } catch {}
+  setTimeout(() => {   // still blocked: let them tap the player itself, title hidden
+    if (S.state === "blocked" && S.ytState !== YT.PlayerState.PLAYING) { $("stage").classList.add("yt-peek"); setState("blocked"); }
+  }, 1500);
+};
+$("stopBtn").onclick = finishRound;
+$("nextBtn").onclick = startScan;
+$("againBtn").onclick = () => play();
+$("revealBtn").onclick = reveal;
+$("errRetry").onclick = startScan;
+$("errDeck").onclick = () => $("openSettings").click();
+
+loadDecks();
+}
+</script>
+</body>
+</html>

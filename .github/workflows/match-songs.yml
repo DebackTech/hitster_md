@@ -1,0 +1,104 @@
+name: Match songs
+
+# Finds a YouTube video for every Hitster card and saves the lists in cards/.
+# Runs by itself when the matching code or data/overrides.json changes, or by
+# hand from the Actions tab (Match songs > Run workflow).
+on:
+  workflow_dispatch:
+    inputs:
+      skus:
+        description: "Edition codes, comma-separated (leave blank for every US and UK deck)"
+        default: ""
+      force:
+        description: "Match every card again, even ones already matched"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths:
+      - "tools/**"
+      - "data/overrides.json"
+      - ".github/workflows/match-songs.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: match-songs
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      skus: ${{ steps.plan.outputs.skus }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r tools/requirements.txt
+      - id: plan
+        run: python tools/build_songs.py plan --skus "${{ inputs.skus }}" ${{ inputs.force && '--force' || '' }} >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: db
+          path: data/gameset_database.json
+
+  match:
+    needs: plan
+    if: needs.plan.outputs.skus != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        sku: ${{ fromJson(needs.plan.outputs.skus) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r tools/requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: db
+          path: data
+      - run: python tools/build_songs.py match --sku "${{ matrix.sku }}" --out out ${{ inputs.force && '--force' || '' }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cards-${{ matrix.sku }}
+          path: out/
+          if-no-files-found: ignore
+
+  publish:
+    needs: [plan, match]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r tools/requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: db
+          path: data
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: cards-*
+          path: out
+          merge-multiple: true
+        continue-on-error: true
+      - run: mkdir -p out && python tools/build_songs.py merge out
+      - name: Save the song lists
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add cards data
+          if git diff --cached --quiet; then echo "Nothing new"; exit 0; fi
+          git commit -m "Update song lists"
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
